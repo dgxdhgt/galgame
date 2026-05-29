@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星之梦 - Galgame</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container">
+    <!-- Title Screen -->
+    <div id="title-screen" class="screen active">
+      <div class="title-bg"></div>
+      <div class="title-content">
+        <h1 class="game-title">星 之 梦</h1>
+        <p class="game-subtitle">— 星空下的约定 —</p>
+        <div class="title-menu">
+          <button class="menu-btn" onclick="startGame()">开始游戏</button>
+          <button class="menu-btn" onclick="showLoadMenu()">读取存档</button>
+          <button class="menu-btn" onclick="toggleMusic()">音乐设置</button>
+        </div>
+        <p class="version-info">v1.0 | 制作: Claude</p>
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+      <canvas id="game-canvas"></canvas>
+      <div id="dialogue-box">
+        <div id="speaker-name"></div>
+        <div id="dialogue-text"></div>
+        <div id="next-indicator">▼</div>
+      </div>
+      <div id="choice-container"></div>
+      <div id="quick-menu">
+        <button onclick="saveGame()" title="保存">💾</button>
+        <button onclick="showLoadMenu()" title="读取">📂</button>
+        <button onclick="toggleAutoPlay()" title="自动">▶</button>
+        <button onclick="toggleSkip()" title="跳过">⏭</button>
+        <button onclick="showSystemMenu()" title="菜单">⚙</button>
+      </div>
+    </div>
+
+    <!-- System Menu -->
+    <div id="system-menu" class="screen">
+      <div class="menu-panel">
+        <h2>系统菜单</h2>
+        <button class="menu-btn" onclick="resumeGame()">继续游戏</button>
+        <button class="menu-btn" onclick="saveGame()">保存游戏</button>
+        <button class="menu-btn" onclick="showSaveMenu()">存档列表</button>
+        <button class="menu-btn" onclick="showLoadMenu()">读取存档</button>
+        <button class="menu-btn" onclick="goToTitle()">返回标题</button>
+        <button class="menu-btn" onclick="resumeGame()">取消</button>
+      </div>
+    </div>
+
+    <!-- Save/Load Menu -->
+    <div id="save-load-menu" class="screen">
+      <div class="menu-panel save-panel">
+        <h2 id="save-load-title">存档 / 读档</h2>
+        <div id="save-slots" class="save-slots"></div>
+        <button class="menu-btn" onclick="closeSaveLoad()">返回</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
