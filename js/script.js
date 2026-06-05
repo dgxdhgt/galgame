@@ -8,20 +8,30 @@ const CHARACTERS = {
     name: '雪乃',
     color: '#b8e6ff',
     poses: {
-      normal: { src: 'img/characters/yuki_normal.jpg', desc: '立绘-正常' },
-      happy:  { src: 'img/characters/yuki_happy.jpg', desc: '立绘-微笑' },
-      sad:    { src: 'img/characters/yuki_sad.jpg', desc: '立绘-悲伤' },
-      blush:  { src: 'img/characters/yuki_blush.jpg', desc: '立绘-脸红' }
+      normal:  { src: 'img/characters/yuki_normal.jpg', desc: '立绘-正常' },
+      happy:   { src: 'img/characters/yuki_happy.jpg',  desc: '立绘-微笑' },
+      sad:     { src: 'img/characters/yuki_sad.jpg',    desc: '立绘-悲伤' },
+      blush:   { src: 'img/characters/yuki_blush.jpg',  desc: '立绘-脸红' },
+      casual:       { src: 'img/characters/yuki_normal.jpg',       desc: '便装-立绘' },
+      casual_happy: { src: 'img/characters/yuki_happy.jpg', desc: '便装-开心' },
+      casual_blush: { src: 'img/characters/yuki_blush.jpg', desc: '便装-脸红' },
+      yukata:       { src: 'img/characters/yuki_yukata.jpg',       desc: '浴衣-立绘' },
+      yukata_blush: { src: 'img/characters/yuki_yukata_blush.jpg', desc: '浴衣-脸红' },
+      yukata_happy: { src: 'img/characters/yuki_yukata.jpg', desc: '浴衣-开心' }
     }
   },
   kaito: {
     name: '海斗',
     color: '#ffcc80',
     poses: {
-      normal:  { src: 'img/characters/kaito_normal.jpg', desc: '立绘-正常' },
-      smile:   { src: 'img/characters/kaito_normal.jpg', desc: '立绘-微笑' },
-      sad:     { src: 'img/characters/kaito_normal.jpg', desc: '立绘-悲伤' },
-      serious: { src: 'img/characters/kaito_normal.jpg', desc: '立绘-严肃' }
+      normal:  { src: 'img/characters/kaito_normal.jpg',  desc: '立绘-正常' },
+      smile:   { src: 'img/characters/kaito_smile.jpg',   desc: '立绘-微笑' },
+      sad:     { src: 'img/characters/kaito_sad.jpg',     desc: '立绘-悲伤' },
+      serious: { src: 'img/characters/kaito_serious.jpg', desc: '立绘-严肃' },
+      blush:   { src: 'img/characters/kaito_blush.jpg',   desc: '立绘-脸红' },
+      casual:       { src: 'img/characters/kaito_casual.jpg',       desc: '便装-立绘' },
+      casual_smile: { src: 'img/characters/kaito_casual_smile.jpg', desc: '便装-微笑' },
+      casual_sad:   { src: 'img/characters/kaito_casual_sad.jpg',   desc: '便装-悲伤' }
     }
   },
   hoshino: {
@@ -30,7 +40,11 @@ const CHARACTERS = {
     poses: {
       normal: { src: 'img/characters/hoshino_normal.jpg', desc: '立绘-正常' },
       happy:  { src: 'img/characters/hoshino_happy.jpg', desc: '立绘-开心' },
-      wink:   { src: 'img/characters/hoshino_wink.jpg', desc: '立绘-眨眼' }
+      blush:  { src: 'img/characters/hoshino_happy.jpg', desc: '立绘-脸红' },
+      wink:   { src: 'img/characters/hoshino_wink.jpg',   desc: '立绘-眨眼' },
+      casual:       { src: 'img/characters/hoshino_casual.jpg',       desc: '便装-立绘' },
+      casual_happy: { src: 'img/characters/hoshino_casual_happy.jpg', desc: '便装-开心' },
+      casual_blush: { src: 'img/characters/hoshino_casual_blush.jpg', desc: '便装-脸红' }
     }
   },
   narrator: {
@@ -45,10 +59,43 @@ const BG_IMAGES = {
   sunset_school: 'img/backgrounds/sunset_school.jpg',
   rooftop_sunset: 'img/backgrounds/rooftop_sunset.jpg',
   library: 'img/backgrounds/library.jpg',
-  street_evening: 'img/backgrounds/street_evening.jpg'
+  street_evening: 'img/backgrounds/street_evening.jpg',
+  classroom_day: 'img/backgrounds/classroom_day.jpg',
+  night_festival: 'img/backgrounds/night_festival.jpg',
+  cherry_street: 'img/backgrounds/cherry_street.jpg'
 };
 
 const imgCache = {};
+
+// ---- Chroma-key processing for character JPEGs (remove white backgrounds) ----
+const processedCharCache = {};
+
+function getProcessedCharacterImage(img, threshold) {
+  const key = img.src || '';
+  if (processedCharCache[key]) return processedCharCache[key];
+  const oc = document.createElement('canvas');
+  oc.width = img.naturalWidth;
+  oc.height = img.naturalHeight;
+  const octx = oc.getContext('2d');
+  octx.drawImage(img, 0, 0);
+  const imageData = octx.getImageData(0, 0, oc.width, oc.height);
+  const data = imageData.data;
+  const t = threshold || 235;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const minChannel = Math.min(r, g, b);
+    const whiteness = Math.max(r, g, b);
+    if (whiteness < 200) continue;
+    if (minChannel > t) {
+      data[i + 3] = 0;
+    } else if (minChannel > t - 20) {
+      data[i + 3] = Math.round(255 * (t - minChannel) / 20);
+    }
+  }
+  octx.putImageData(imageData, 0, 0);
+  processedCharCache[key] = oc;
+  return oc;
+}
 
 function preloadImage(src) {
   if (imgCache[src]) return;
@@ -119,7 +166,7 @@ const STORY = [
   /* 36 */ { type: 'narrator', text: '虽然嘴上抱怨，但我心里却觉得这样的时光很温暖。' },
   /* 37 */ { type: 'flag', key: 'route', value: 'yuki' },
   /* 38 */ { type: 'narrator', text: '————就这样，属于我们的故事，才刚刚开始。' },
-  /* 39 */ { type: 'ending', id: 'yuki_good', title: '雪乃线 — 星空下的约定', text: 'To be continued...' },
+  /* 39 */ { type: 'redirect', target: 108 }, // → 第二章
   /* 40 */ { type: 'dialogue', char: 'yuki', pose: 'sad', text: '……是吗。' },
   /* 41 */ { type: 'narrator', text: '她的眼神黯淡了一下，但很快又恢复了平静。' },
   /* 42 */ { type: 'narrator', text: '她转身离开了天台，留下我一个人站在那里。' },
@@ -154,7 +201,7 @@ const STORY = [
   /* 66 */ { type: 'narrator', text: '外面的天色渐渐暗了，但图书馆里的灯光很温暖。' },
   /* 67 */ { type: 'narrator', text: '也许学习什么的并不重要——重要的是，有谁愿意在你身边陪着你。' },
   /* 68 */ { type: 'flag', key: 'route', value: 'hoshino' },
-  /* 69 */ { type: 'ending', id: 'hoshino_good', title: '星野线 — 向日葵的约定', text: 'To be continued...' },
+  /* 69 */ { type: 'redirect', target: 141 }, // → 第二章
   /* 70 */ { type: 'narrator', text: '我婉拒了星野的好意，她撇了撇嘴，蹦蹦跳跳地走了。' },
   /* 71 */ { type: 'narrator', text: '图书馆又恢复了安静，只剩下我的翻书声。' },
   /* 72 */ { type: 'narrator', text: '不知道为什么，心里有点空落落的。' },
@@ -189,7 +236,7 @@ const STORY = [
   /* 96 */ { type: 'narrator', text: '晚风吹过，她的发梢轻轻飘起。' },
   /* 97 */ { type: 'narrator', text: '那一刻，我觉得这只小猫简直是月老派来的信使。' },
   /* 98 */ { type: 'flag', key: 'route', value: 'yuki' },
-  /* 99 */ { type: 'ending', id: 'yuki_cat', title: '雪乃线 — 猫咪的牵线', text: 'To be continued...' },
+  /* 99 */ { type: 'redirect', target: 179 }, // → 第二章
   /* 100 */ { type: 'narrator', text: '我的脸一下子红了，找了个借口匆匆逃走。' },
   /* 101 */ { type: 'narrator', text: '跑到拐角处，我才停下来喘了口气。' },
   /* 102 */ { type: 'narrator', text: '回头看了一眼，雪乃还站在原地，似乎在看我的背影。' },
@@ -197,7 +244,121 @@ const STORY = [
   /* 104 */ { type: 'flag', key: 'route', value: 'alone' },
   /* 105 */ { type: 'ending', id: 'alone3', title: '胆小鬼', text: '如果当时能再勇敢一点……' },
   /* 106 */ { type: 'narrator', text: '— 剧本结束 —' },
-  /* 107 */ { type: 'narrator', text: '感谢游玩《星之梦》！' }
+  /* 107 */ { type: 'narrator', text: '感谢游玩《星之梦》！' },
+  // ===== Chapter 2: Yuki Route — 星空下的约定 =====
+  /* 108 */ { type: 'chapter', title: '第二章', subtitle: '星空下的约定' },
+  /* 109 */ { type: 'scene', bg: 'classroom_day' },
+  /* 110 */ { type: 'narrator', text: '每天放学后，我都会在空教室里等她。' },
+  /* 111 */ { type: 'dialogue', char: 'yuki', pose: 'casual_happy', text: '你最近的成绩进步了不少呢。' },
+  /* 112 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '那当然，因为老师教得好呀。' },
+  /* 113 */ { type: 'narrator', text: '她听了，脸上露出了开心的笑容。' },
+  /* 114 */ { type: 'narrator', text: '那一瞬间，我的心跳漏了一拍。' },
+  /* 115 */ { type: 'dialogue', char: 'yuki', pose: 'casual_blush', text: '那、那个……这个周末，有夏日祭典……' },
+  /* 116 */ { type: 'dialogue', char: 'yuki', pose: 'casual_blush', text: '你……愿意一起去吗？' },
+  /* 117 */ { type: 'dialogue', char: 'kaito', pose: 'casual', text: '……！', wait: 500 },
+  /* 118 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '当然，我很乐意。' },
+  /* 119 */ { type: 'narrator', text: '她低着头，嘴角却藏不住笑意。' },
+  /* 120 */ { type: 'scene', bg: 'night_festival' },
+  /* 121 */ { type: 'narrator', text: '祭典的那天夜晚，街道上挂满了灯笼，人群熙熙攘攘。' },
+  /* 122 */ { type: 'narrator', text: '雪乃穿着一件淡蓝色的浴衣，美得让人移不开眼。' },
+  /* 123 */ { type: 'dialogue', char: 'yuki', pose: 'yukata_blush', text: '……别一直盯着看啦，好害羞的。' },
+  /* 124 */ { type: 'dialogue', char: 'kaito', pose: 'blush', text: '抱、抱歉……因为你太漂亮了。' },
+  /* 125 */ { type: 'narrator', text: '我们一起捞金鱼、吃苹果糖、看烟花。' },
+  /* 126 */ { type: 'flash', color: 'rgba(255,255,255,0.8)', duration: 300 },
+  /* 127 */ { type: 'narrator', text: '砰——！巨大的烟花在夜空中绽放，照亮了她的侧脸。' },
+  /* 128 */ { type: 'shake', intensity: 4, duration: 400 },
+  /* 129 */ { type: 'narrator', text: '在烟花的轰鸣声中，我鼓起了一生的勇气。' },
+  /* 130 */ { type: 'dialogue', char: 'kaito', pose: 'casual', text: '雪乃……我有话想对你说。' },
+  /* 131 */ { type: 'dialogue', char: 'yuki', pose: 'yukata', text: '……嗯？' },
+  /* 132 */ { type: 'dialogue', char: 'kaito', pose: 'casual', text: '我喜欢你。不是因为补习，不是因为感激……' },
+  /* 133 */ { type: 'dialogue', char: 'kaito', pose: 'casual', text: '而是因为我跟你在一起的时候，心里总是暖暖的。' },
+  /* 134 */ { type: 'narrator', text: '烟花在空中绽放，她的眼中闪着泪光。' },
+  /* 135 */ { type: 'dialogue', char: 'yuki', pose: 'yukata_happy', text: '……笨蛋。我也喜欢你啊。' },
+  /* 136 */ { type: 'flash', color: 'rgba(255,200,100,0.3)', duration: 500 },
+  /* 137 */ { type: 'narrator', text: '——在漫天的星光与烟花下，我们紧紧相拥。' },
+  /* 138 */ { type: 'narrator', text: '这一刻，所有的犹豫和不安都烟消云散。' },
+  /* 139 */ { type: 'flag', key: 'route', value: 'yuki_end' },
+  /* 140 */ { type: 'ending', id: 'yuki_true', title: '星空下的约定', text: '两颗心在烟花中紧紧相连，永不分离。' },
+  // ===== Chapter 2: Hoshino Route — 向日葵的约定 =====
+  /* 141 */ { type: 'chapter', title: '第二章', subtitle: '向日葵的约定' },
+  /* 142 */ { type: 'scene', bg: 'library' },
+  /* 143 */ { type: 'narrator', text: '自从那天之后，我和星野经常在图书馆一起学习。' },
+  /* 144 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_happy', text: '看吧看吧！我教你的那道题做对了没有！' },
+  /* 145 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '是是是，星野老师最厉害了。' },
+  /* 146 */ { type: 'narrator', text: '她得意洋洋地翘起了嘴角，像一只骄傲的小猫。' },
+  /* 147 */ { type: 'narrator', text: '和她在一起的时光总是那么轻松愉快。' },
+  /* 148 */ { type: 'dialogue', char: 'hoshino', pose: 'casual', text: '对了对了，这周末有空吗？' },
+  /* 149 */ { type: 'dialogue', char: 'kaito', pose: 'normal', text: '有空倒是……怎么了？' },
+  /* 150 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_happy', text: '我知道一个超棒的向日葵花田！一起去看吧！' },
+  /* 151 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '好啊，反正周末也没事。' },
+  /* 152 */ { type: 'scene', bg: 'cherry_street' },
+  /* 153 */ { type: 'narrator', text: '周末，阳光明媚。星野带我来到了一片金色的花田。' },
+  /* 154 */ { type: 'narrator', text: '数不清的向日葵在阳光下熠熠生辉，像是大地的太阳。' },
+  /* 155 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_happy', text: '怎么样！很漂亮吧！' },
+  /* 156 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '嗯……不过你笑得比向日葵还灿烂哦。' },
+  /* 157 */ { type: 'dialogue', char: 'hoshino', pose: 'casual', text: '……！', wait: 600 },
+  /* 158 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_happy', text: '哎呀，你今天怎么这么会说话～♪' },
+  /* 159 */ { type: 'narrator', text: '她在花田间奔跑，笑声如银铃般清脆。' },
+  /* 160 */ { type: 'narrator', text: '我看着她，心里涌起一股说不清的情感。' },
+  /* 161 */ { type: 'dialogue', char: 'hoshino', pose: 'casual', text: '海斗……你知道吗？' },
+  /* 162 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_blush', text: '向日葵的花语是——"沉默的爱"。' },
+  /* 163 */ { type: 'dialogue', char: 'kaito', pose: 'casual', text: '……诶？' },
+  /* 164 */ { type: 'narrator', text: '她转过身，背对着金色的花海，脸微微泛红。' },
+  /* 165 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_blush', text: '我啊……一直都喜欢你。从很久以前就开始了。' },
+  /* 166 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_blush', text: '虽然我平时总是嘻嘻哈哈的，但这种话……说出来还是好紧张。' },
+  /* 167 */ { type: 'dialogue', char: 'kaito', pose: 'casual', text: '星野……', wait: 500 },
+  /* 168 */ { type: 'narrator', text: '风吹过花田，金色的波浪在我们之间起伏。' },
+  /* 169 */ { type: 'narrator', text: '我走上前一步，握住了她的手。' },
+  /* 170 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '我也喜欢你。从在图书馆那天起，我就知道了。' },
+  /* 171 */ { type: 'narrator', text: '她抬起头，眼中闪着惊喜的光芒。' },
+  /* 172 */ { type: 'dialogue', char: 'hoshino', pose: 'casual_happy', text: '真的吗？！太好了——！' },
+  /* 173 */ { type: 'narrator', text: '她开心地跳了起来，然后紧紧抱住了我。' },
+  /* 174 */ { type: 'flash', color: 'rgba(255,220,100,0.3)', duration: 400 },
+  /* 175 */ { type: 'narrator', text: '——在金色的向日葵花田中，两颗年轻的心终于彼此靠近。' },
+  /* 176 */ { type: 'narrator', text: '她的笑容，比那天的阳光还要耀眼。' },
+  /* 177 */ { type: 'flag', key: 'route', value: 'hoshino_end' },
+  /* 178 */ { type: 'ending', id: 'hoshino_true', title: '向日葵的约定', text: '你的笑容，是这世上最灿烂的阳光。' },
+  // ===== Chapter 2: Yuki Cat Route — 猫咪的牵线 =====
+  /* 179 */ { type: 'chapter', title: '第二章', subtitle: '猫咪的牵线' },
+  /* 180 */ { type: 'scene', bg: 'street_evening' },
+  /* 181 */ { type: 'narrator', text: '自从那天在宠物店遇到雪乃之后，我们经常在那里"偶遇"。' },
+  /* 182 */ { type: 'narrator', text: '那只小白猫还在橱窗里，每次看到我们就喵喵叫。' },
+  /* 183 */ { type: 'dialogue', char: 'yuki', pose: 'casual_happy', text: '它好像认识我们了呢。' },
+  /* 184 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '因为它知道我们是它的忠实粉丝呀。' },
+  /* 185 */ { type: 'narrator', text: '有一天，宠物店的老板走了出来。' },
+  /* 186 */ { type: 'narrator', text: '他说：还没有人要领养这只小猫呢。' },
+  /* 187 */ { type: 'dialogue', char: 'yuki', pose: 'casual', text: '！真的可以吗？' },
+  /* 188 */ { type: 'dialogue', char: 'yuki', pose: 'casual', text: '但是……我家不太方便养宠物……' },
+  /* 189 */ { type: 'narrator', text: '她低下头，眼神黯淡了一下。' },
+  /* 190 */ { type: 'dialogue', char: 'kaito', pose: 'casual', text: '那、那个……如果……' },
+  /* 191 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '如果你愿意的话，我们可以一起养。我租的公寓允许养宠物。' },
+  /* 192 */ { type: 'dialogue', char: 'yuki', pose: 'casual', text: '……！真的吗？' },
+  /* 193 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '嗯。这样你也可以随时来看它。' },
+  /* 194 */ { type: 'dialogue', char: 'yuki', pose: 'casual_happy', text: '那……那太好了！' },
+  /* 195 */ { type: 'narrator', text: '她的笑容比夕阳还要温暖。' },
+  /* 196 */ { type: 'flash', color: 'rgba(255,200,150,0.3)', duration: 300 },
+  /* 197 */ { type: 'narrator', text: '于是，我们成了那只小白猫的共同监护人。' },
+  /* 198 */ { type: 'scene', bg: 'classroom_day' },
+  /* 199 */ { type: 'narrator', text: '我们给它取名叫"小星"，因为它琥珀色的眼睛像星星一样闪亮。' },
+  /* 200 */ { type: 'narrator', text: '每天放学后，雪乃都会来我家一起照顾小星。' },
+  /* 201 */ { type: 'narrator', text: '看着小星在我们脚边打滚、撒娇，我们相视而笑。' },
+  /* 202 */ { type: 'dialogue', char: 'yuki', pose: 'casual_blush', text: '海斗……谢谢你愿意和我一起养小星。' },
+  /* 203 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '我才要谢谢你。因为有你在，我的生活变得不一样了。' },
+  /* 204 */ { type: 'dialogue', char: 'yuki', pose: 'casual', text: '……诶？' },
+  /* 205 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '我啊……以前从来没想过，会和一个人这样分享日常。' },
+  /* 206 */ { type: 'dialogue', char: 'kaito', pose: 'casual_smile', text: '但是和你在一起的时候，我觉得这就是我想要的未来。' },
+  /* 207 */ { type: 'narrator', text: '小星在旁边喵了一声，仿佛在为我们加油。' },
+  /* 208 */ { type: 'dialogue', char: 'yuki', pose: 'casual_blush', text: '我……我也一样。' },
+  /* 209 */ { type: 'dialogue', char: 'yuki', pose: 'casual_happy', text: '我喜欢你，海斗。' },
+  /* 210 */ { type: 'narrator', text: '她轻声说出了那句话，眼神温柔得像月光。' },
+  /* 211 */ { type: 'narrator', text: '我轻轻握住了她的手，小星在我们的脚边蹭来蹭去。' },
+  /* 212 */ { type: 'flash', color: 'rgba(255,200,150,0.3)', duration: 400 },
+  /* 213 */ { type: 'narrator', text: '——这只小猫，真的是月老派来的信使呢。' },
+  /* 214 */ { type: 'narrator', text: '从那天起，我们三个成了一家人。' },
+  /* 215 */ { type: 'flag', key: 'route', value: 'yuki_cat_end' },
+  /* 216 */ { type: 'ending', id: 'yuki_cat_true', title: '猫咪的牵线', text: '你、我和小星，三个一起的未来。' },
+  /* 217 */ { type: 'narrator', text: '— 剧本结束 —' },
+  /* 218 */ { type: 'narrator', text: '感谢游玩《星之梦》！' }
 ];
 
 // ---- Game State ----
@@ -232,37 +393,81 @@ let particles = [];
 
 function spawnParticles(bg) {
   particles = [];
-  const count = bg === 'street_evening' ? 12 : 8;
+  let count = 8;
+  if (bg === 'street_evening') count = 12;
+  else if (bg === 'night_festival') count = 18;
+  else if (bg === 'cherry_street') count = 22;
   for (let i = 0; i < count; i++) {
     const p = {};
     p.x = Math.random() * canvasW;
     p.y = Math.random() * canvasH;
-    p.size = 1 + Math.random() * 2;
-    p.speedY = 0.2 + Math.random() * 0.4;
-    p.speedX = (Math.random() - 0.5) * 0.3;
     p.alpha = 0.3 + Math.random() * 0.6;
-    p.type = bg === 'street_evening' ? 'star' : 'light';
+    if (bg === 'cherry_street') {
+      p.size = 2 + Math.random() * 3;
+      p.speedY = 0.4 + Math.random() * 0.6;
+      p.speedX = -0.2 + Math.random() * 0.4;
+      p.rotation = Math.random() * Math.PI * 2;
+      p.rotSpeed = (Math.random() - 0.5) * 0.03;
+      p.type = 'cherry';
+    } else if (bg === 'night_festival') {
+      p.size = 1 + Math.random() * 1.5;
+      p.speedY = 0.3 + Math.random() * 0.5;
+      p.speedX = (Math.random() - 0.5) * 0.2;
+      p.type = 'lantern';
+    } else {
+      p.size = 1 + Math.random() * 2;
+      p.speedY = 0.2 + Math.random() * 0.4;
+      p.speedX = (Math.random() - 0.5) * 0.3;
+      p.type = bg === 'street_evening' ? 'star' : 'light';
+    }
     particles.push(p);
   }
 }
 
 function updateParticles() {
+  const now = Date.now();
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.y += p.speedY;
     p.x += p.speedX;
-    p.alpha += (0.5 + Math.sin(Date.now() * 0.001 + i) * 0.3 - p.alpha) * 0.02;
+    if (p.type === 'cherry') {
+      p.rotation += p.rotSpeed;
+      p.speedX += (Math.random() - 0.5) * 0.03;
+      p.speedX = Math.max(-0.5, Math.min(0.5, p.speedX));
+    }
+    p.alpha += (0.5 + Math.sin(now * 0.001 + i) * 0.3 - p.alpha) * 0.02;
     if (p.y > canvasH) { p.y = -5; p.x = Math.random() * canvasW; }
   }
 }
 
 function drawParticles() {
   for (const p of particles) {
+    ctx.save();
     ctx.globalAlpha = p.alpha;
-    ctx.fillStyle = p.type === 'star' ? '#fff' : 'rgba(255,240,200,0.6)';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size * (p.type === 'star' ? 1 : 1.5), 0, Math.PI * 2);
-    ctx.fill();
+    if (p.type === 'cherry') {
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = 'rgba(255, 182, 193, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (p.type === 'lantern') {
+      ctx.shadowColor = 'rgba(255, 200, 100, 0.3)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = 'rgba(255, 200, 100, 0.5)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    } else {
+      ctx.fillStyle = p.type === 'star' ? '#fff' : 'rgba(255,240,200,0.6)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (p.type === 'star' ? 1 : 1.5), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
   ctx.globalAlpha = 1;
 }
@@ -274,6 +479,44 @@ function drawVignette() {
   grad.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvasW, canvasH);
+}
+
+// ---- Screen Effects ----
+function screenShake(intensity, duration) {
+  const el = document.getElementById('game-container');
+  const start = Date.now();
+  function shake() {
+    const elapsed = Date.now() - start;
+    if (elapsed >= duration) { el.style.transform = ''; return; }
+    const x = (Math.random() - 0.5) * intensity * 2;
+    const y = (Math.random() - 0.5) * intensity * 2;
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    requestAnimationFrame(shake);
+  }
+  shake();
+}
+
+function screenFlash(color, duration) {
+  const el = document.createElement('div');
+  el.style.cssText = `position:fixed;top:0;left:0;width:100%;height:100%;background:${color};pointer-events:none;z-index:999;transition:opacity ${duration}ms;opacity:1`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), duration);
+  });
+}
+
+// ---- Chapter Title ----
+function showChapterTitle(title, subtitle) {
+  const overlay = document.createElement('div');
+  overlay.className = 'chapter-overlay';
+  overlay.innerHTML = `<div class="chapter-title">${title}</div>${subtitle ? `<div class="chapter-subtitle">${subtitle}</div>` : ''}`;
+  document.getElementById('game-container').appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('active'));
+  setTimeout(() => {
+    overlay.classList.remove('active');
+    setTimeout(() => overlay.remove(), 1000);
+  }, 2800);
 }
 
 // ---- Fade Transition ----
@@ -317,18 +560,18 @@ function drawCharacter(charId, pose) {
   if (img && img.complete && img.naturalWidth > 0) {
     const ch = canvasH;
     const cw = canvasW;
-    const ih = img.naturalHeight;
-    const iw = img.naturalWidth;
-    const scale = (ch * 0.85) / ih;
-    const dw = iw * scale;
-    const dh = ih * scale;
+    const scale = (ch * 0.85) / img.naturalHeight;
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
     const dx = (cw - dw) / 2;
     const dy = ch - dh - 20;
+
+    const processed = getProcessedCharacterImage(img, 230);
     ctx.save();
-    ctx.globalAlpha = 0.92;
-    ctx.shadowColor = 'rgba(0,0,0,0.2)';
-    ctx.shadowBlur = 20;
-    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.shadowColor = 'rgba(0,0,0,0.25)';
+    ctx.shadowBlur = 25;
+    ctx.shadowOffsetY = 5;
+    ctx.drawImage(processed, dx, dy, dw, dh);
     ctx.restore();
   } else {
     preloadImage(poseData.src);
@@ -520,6 +763,10 @@ function advanceLine() {
     case 'choice': showChoices(line); return;
     case 'flag': game.flags[line.key] = line.value; advanceLine(); return;
     case 'ending': showEnding(line); return;
+    case 'redirect': game.currentLine = line.target; advanceLine(); return;
+    case 'chapter': showChapterTitle(line.title, line.subtitle); setTimeout(() => advanceLine(), 1000); return;
+    case 'shake': screenShake(line.intensity || 10, line.duration || 300); advanceLine(); return;
+    case 'flash': screenFlash(line.color || '#fff', line.duration || 200); advanceLine(); return;
     default: advanceLine(); return;
   }
   if (game.isAuto && !game.isChoiceActive) {
